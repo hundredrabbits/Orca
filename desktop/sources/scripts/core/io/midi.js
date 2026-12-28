@@ -73,10 +73,15 @@ function Midi (client) {
 
   this.push = function (channel, octave, note, velocity, length, isPlayed = false) {
     const item = { channel, octave, note, velocity, length, isPlayed }
-    // Retrigger duplicates
+    const pitch = this.transpose(note, octave)
+    const resolvedChannel = !isNaN(channel) ? parseInt(channel) : client.orca.valueOf(channel)
+    // Retrigger duplicates, including enharmonic notes that map to the same pitch
     for (const id in this.stack) {
       const dup = this.stack[id]
-      if (dup.channel === channel && dup.octave === octave && dup.note === note) { this.release(item, id) }
+      const dupPitch = this.transpose(dup.note, dup.octave)
+      const dupChannel = !isNaN(dup.channel) ? parseInt(dup.channel) : client.orca.valueOf(dup.channel)
+      const samePitch = pitch && dupPitch ? pitch.id === dupPitch.id : dup.note === note && dup.octave === octave
+      if (dupChannel === resolvedChannel && samePitch) { this.release(dup, id) }
     }
     this.stack.push(item)
   }
